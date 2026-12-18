@@ -1,0 +1,16 @@
+{
+  "network": "testnet",
+  "surveyor": "GCQFSITCFUCTBTWNMQKKJCB5LKDZ62MNP47XCLYKFVFJRVPX2B4P7RFG",
+  "contract_id": "CCD2YYLJ6OBRHPHABCDD23MRVNXGMBAQFEA4CYKMFVTTFZRB4WZL5WPF",
+  "wasm_hash": "48d0669744315b44876ebf754e930fcecf52763ea36e0d352142c327e558723c",
+  "upload_tx": "035d754a373a2b83e425b815db860bd21f7e57546900b5b3d425d9fefbdcbe3d",
+  "create_tx": "de95684971825081c8d9a9a2ebad385bbeef53a623bc112126ecef01dc19f0e9",
+  "lodge_tx": "6ac27eb7ac9bbae5006d0fb012cccfbdc987e0cca5c4ce1bd3acf70596d0cd75",
+  "lodge_ledger": 6306505,
+  "date": "2026-12-18",
+  "snapshot_hash": "01f7bf98f771a14b189a334cf0448e3ab9bd47270fbe50388f2698695f44a477",
+  "parcels": 65,
+  "total_value_usd": 8961672606,
+  "explorer_contract": "https://stellar.expert/explorer/testnet/contract/CCD2YYLJ6OBRHPHABCDD23MRVNXGMBAQFEA4CYKMFVTTFZRB4WZL5WPF",
+  "explorer_lodge_tx": "https://stellar.expert/explorer/testnet/tx/6ac27eb7ac9bbae5006d0fb012cccfbdc987e0cca5c4ce1bd3acf70596d0cd75"
+}
