@@ -35,7 +35,17 @@ busiest ground on the sheet. GOLD/SLVR show $1.9B/$1.8B on near-zero volume:
 flagged thin, exactly the kind of parcel a list would rank #2 without blinking.
 
 ## Status / Next
-Sheet image: `output/sheet.png`. Deploy + Soroban testnet lodgement steps:
-`docs-deploy.md` (contract source in `contracts/survey-registry/`, not yet
-deployed — no cargo/stellar CLI on build VM). Then: live URL + contract ID
-+ tx hash here, daily re-surveys, district filter, parcel history.
+Sheet image: `output/sheet.png`. Live: https://ayomikun0x.github.io/surveyors-map-of-stellar/
+Soroban Survey Registry deployed on **Stellar testnet** (18 Dec 2026):
+- Contract: `CCD2YYLJ6OBRHPHABCDD23MRVNXGMBAQFEA4CYKMFVTTFZRB4WZL5WPF`
+  https://stellar.expert/explorer/testnet/contract/CCD2YYLJ6OBRHPHABCDD23MRVNXGMBAQFEA4CYKMFVTTFZRB4WZL5WPF
+- Surveyor: `GCQFSITCFUCTBTWNMQKKJCB5LKDZ62MNP47XCLYKFVFJRVPX2B4P7RFG`
+- Lodgement tx (2026-12-18, 65 parcels, $8,961,672,606, snapshot hash
+  `01f7bf98f771a14b189a334cf0448e3ab9bd47270fbe50388f2698695f44a477`):
+  `6ac27eb7ac9bbae5006d0fb012cccfbdc987e0cca5c4ce1bd3acf70596d0cd75`
+  https://stellar.expert/explorer/testnet/tx/6ac27eb7ac9bbae5006d0fb012cccfbdc987e0cca5c4ce1bd3acf70596d0cd75
+- Wasm upload tx: `035d754a373a2b83e425b815db860bd21f7e57546900b5b3d425d9fefbdcbe3d`;
+  create tx: `de95684971825081c8d9a9a2ebad385bbeef53a623bc112126ecef01dc19f0e9`
+- Machine-readable record: `output/registry-testnet.json`. Read-back verified
+  via `get(2026-12-18)` and `dates()` simulation.
+Next: daily re-surveys + lodgements, district filter, parcel history.
