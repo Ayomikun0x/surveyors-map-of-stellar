@@ -1,0 +1,125 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Surveyor's Map of Stellar</title>
+<style>body{font-family:Georgia,serif;background:#f4ecd8;color:#222;margin:0;padding:20px}
+h1{margin:0}.sub{color:#555}.thin-line{color:#8c1d1d}
+#sheet{position:relative;height:62vh;border:3px double #333;background:#e8dfc4}
+.parcel{position:absolute;border:1px solid #333;box-sizing:border-box;overflow:hidden;
+ font-size:13px;padding:3px 5px;cursor:pointer;line-height:1.25}
+.parcel:hover{outline:3px solid #b00;z-index:5}
+/* thin valuation: pale wash + clipped red hatch + dashed red boundary.
+   background-image only (never the background shorthand) so the hatch
+   cannot be wiped by the elevation colour, and overflow:hidden clips it. */
+.thin{background-image:repeating-linear-gradient(45deg,transparent,transparent 7px,rgba(176,0,0,.28) 7px,rgba(176,0,0,.28) 8px);
+ border:2px dashed #b00000;opacity:.92}
+.uns{background-color:#d4d4d4;background-image:repeating-linear-gradient(45deg,transparent,transparent 5px,rgba(90,90,90,.45) 5px,rgba(90,90,90,.45) 6px)}
+.combined{background-color:#e8dec4;background-image:repeating-linear-gradient(45deg,transparent,transparent 5px,rgba(150,130,80,.35) 5px,rgba(150,130,80,.35) 6px);font-weight:bold}
+.thin b,.thin .tv{color:#b00000}
+#inset{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:6px}
+.tile{position:relative;border:1px solid #333;box-sizing:border-box;overflow:hidden;
+ padding:4px 6px;cursor:pointer;font-size:13px;line-height:1.3;min-height:58px}
+.tile:hover{outline:3px solid #b00}
+#info{background:#fff;border:1px solid #333;padding:12px;margin-top:12px;min-height:60px}
+.legend span{display:inline-block;width:22px;height:14px;border:1px solid #333;vertical-align:-2px}</style></head>
+<body><h1>🗺️ Surveyor's Map of Stellar</h1>
+<p class="sub" id="meta">Loading survey…</p>
+<p class="thin-line" id="thinmeta"></p>
+<p>Main sheet: parcels ≥ $20M at true scale — area = claimed value, colour = elevation
+(turnover, 24h volume ÷ value). ⚓ = anchor harbour. Pale + red-hatched + dashed =
+<b>thin valuation</b> (huge claimed value, near-zero volume — claimed ground, not settled).
+Hatched grey = <b>unsurveyed</b> (no reliable price/volume — a surveyor does not guess).
+Smaller parcels are in the inset register below, equal tiles, not to scale.
+Click any parcel to inspect. Lists rank. Maps reveal.</p>
+<div id="sheet"></div>
+<h2 id="inset-head">Inset — smallholdings register</h2>
+<div id="inset"></div>
+<p class="legend"><span style="background:#7fb069"></span> lowlands (quiet)
+<span style="background:#e0c341"></span> hills <span style="background:#bc6c25"></span> peaks (restless)
+<span class="thin"></span> thin valuation (claimed) <span class="uns"></span> unsurveyed</p>
+<div id="info">Click a parcel.</div>
+<script>
+const fmt=n=>n>=1e9?'$'+(n/1e9).toFixed(2)+'B':n>=1e6?'$'+(n/1e6).toFixed(1)+'M':
+ n>=1e3?'$'+Math.round(n/1e3)+'k':(n>0&&n<1?'<$1':'$'+Math.round(n).toLocaleString());
+function colour(e){if(e==null)return'#d4d4d4';return e<0.01?'#7fb069':e<0.05?'#a7c957':e<0.2?'#e0c341':e<1?'#dd8a3c':'#bc6c25'}
+function pale(hex){const n=parseInt(hex.slice(1),16),p=[244,236,216];
+ return 'rgb('+[16,8,0].map((s,i)=>Math.round(((n>>s)&255)+ (p[i]-((n>>s)&255))*0.68)).join(',')+')'}
+fetch('snapshot.json').then(r=>r.json()).then(s=>{
+ const parcels=[...s.parcels].sort((a,b)=>b.value_usd-a.value_usd);
+ const main=parcels.filter(p=>p.value_usd>=20e6&&!p.unsurveyed);
+ const small=parcels.filter(p=>!main.includes(p))
+   .sort((a,b)=>(a.unsurveyed-b.unsurveyed)||(a.unsurveyed?b.trustlines-a.trustlines:b.value_usd-a.value_usd));
+ const thin=parcels.filter(p=>p.thin_valuation), thinVal=thin.reduce((a,p)=>a+p.value_usd,0);
+ const smallVal=small.filter(p=>!p.unsurveyed).reduce((a,p)=>a+p.value_usd,0);
+ document.getElementById('meta').textContent=
+  `Surveyed ${s.surveyed_at} · ${parcels.length} parcels · ${s.districts} issuer districts · hash ${s.hash.slice(0,12)}…`;
+ document.getElementById('thinmeta').textContent=
+  `${fmt(s.total_value_usd)} claimed · ${fmt(s.total_value_usd-thinVal)} on traded ground · `+
+  `${fmt(thinVal)} thin-flagged (${thin.length} parcels, near-zero volume — claimed, not settled)`;
+ document.getElementById('inset-head').textContent=
+  `Inset — ${small.length} smallholdings register (equal tiles, NOT to scale; sorted by value, unsurveyed last)`;
+ const dup={}; parcels.forEach(p=>dup[p.code]=(dup[p.code]||0)+1);
+ function inspect(p){document.getElementById('info').innerHTML=
+  `<b>${p.code}</b> ${p.org?'· '+p.org:''} ${p.domain?'('+p.domain+')':''}<br>
+   Issuer district: ${p.issuer||'native XLM'}<br>Value: ${fmt(p.value_usd)} · 24h volume: ${fmt(p.volume24h_usd)}
+   · Elevation: ${p.elevation==null?'unsurveyed':p.elevation.toFixed(4)}<br>
+   Population (trustlines): ${p.trustlines.toLocaleString()} · funded: ${p.funded.toLocaleString()}
+   ${p.anchor?'<br>⚓ Anchor harbour — fiat on/off-ramp':''}
+   ${p.thin_valuation?'<br>⚠️ <b>Thin valuation</b> — claimed value on near-zero volume; not trusted at face':''}
+   ${p.unsurveyed?'<br>Hatched unsurveyed — no reliable price/volume; a surveyor does not guess':''}`;
+  document.getElementById('info').scrollIntoView({behavior:'smooth',block:'nearest'});}
+ function label(p){
+   let code=(p.anchor?'⚓ ':'')+p.code;
+   if(dup[p.code]>1)code+=' ·'+(p.domain?p.domain.split('.')[0]:p.issuer.slice(-4));
+   if(p.unsurveyed)return `<b>${code}</b><br>unsurveyed · ${Math.round(p.trustlines/1000)}k trustlines<br>${p.trustlines.toLocaleString()} trustlines`;
+   const tv=p.thin_valuation?`<span class="tv">THIN · ${fmt(p.volume24h_usd)} vol</span>`:`${fmt(p.volume24h_usd)} vol`;
+   return `<b>${code}</b><br>${fmt(p.value_usd)} · ${tv}<br>${p.trustlines.toLocaleString()} trustlines`;
+ }
+ // main sheet, true scale, proper squarified treemap
+ const sheet=document.getElementById('sheet'),W=sheet.clientWidth,H=sheet.clientHeight;
+ let items=main.map(p=>({p,area:p.value_usd}));
+ items.push({combined:true,area:smallVal});
+ const scale=W*H/items.reduce((a,i)=>a+i.area,0);
+ items.forEach(i=>i.area*=scale);
+ const worst=(areas,side)=>{const t=areas.reduce((a,b)=>a+b,0);
+   return Math.max(...areas.map(a=>Math.max(side*side*a/(t*t),t*t/(side*side*a))))};
+ function place(it,x,y,w,h){
+   const d=document.createElement('div');
+   if(it.combined){
+     d.className='parcel combined';
+     d.innerHTML=`${small.length} smallholdings ↓<br>${fmt(smallVal)}`;
+     d.title='See inset register'; d.onclick=()=>document.getElementById('inset-head').scrollIntoView({behavior:'smooth'});
+   }else{
+     const p=it.p;
+     d.className='parcel'+(p.unsurveyed?' uns':'')+(p.thin_valuation?' thin':'');
+     d.style.backgroundColor=p.thin_valuation?pale(colour(p.elevation)):colour(p.elevation);
+     // short parcel: code + value on one line, never an unlabelled strip
+     d.innerHTML=h<52?`<b>${(p.anchor?'⚓ ':'')+p.code}</b> ${fmt(p.value_usd)}`:
+       `<b>${(p.anchor?'⚓ ':'')+p.code}</b><br>${fmt(p.value_usd)}`+
+       (p.thin_valuation?`<br><span class="tv">THIN · ${fmt(p.volume24h_usd)} vol</span>`:'');
+     d.title=p.code; d.onclick=()=>inspect(p);
+   }
+   d.style.cssText+=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+   sheet.appendChild(d);
+ }
+ let x=0,y=0,w=W,h=H;
+ while(items.length){
+   const side=Math.min(w,h); let row=[items[0]];
+   for(const it of items.slice(1)){
+     if(worst(row.map(r=>r.area),side)>=worst([...row.map(r=>r.area),it.area],side))row.push(it);else break;
+   }
+   const ra=row.reduce((a,r)=>a+r.area,0);
+   if(w>=h){const rw=ra/h;let cy=y;for(const r of row){const ph=r.area/rw;place(r,x,cy,rw,ph);cy+=ph}x+=rw;w-=rw;}
+   else{const rh=ra/w;let cx=x;for(const r of row){const pw=r.area/rh;place(r,cx,y,pw,rh);cx+=pw}y+=rh;h-=rh;}
+   items=items.slice(row.length);
+ }
+ // inset register: every small parcel, equal labelled tile
+ const inset=document.getElementById('inset');
+ for(const p of small){
+   const d=document.createElement('div');
+   d.className='tile'+(p.unsurveyed?' uns':'')+(p.thin_valuation?' thin':'');
+   if(!p.unsurveyed)d.style.backgroundColor=p.thin_valuation?pale(colour(p.elevation)):colour(p.elevation);
+   d.innerHTML=label(p); d.title=p.code; d.onclick=()=>inspect(p);
+   inset.appendChild(d);
+ }
+});
+</script></body></html>
